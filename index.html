@@ -1,0 +1,1101 @@
+dynamic-islands-7/ ├── index.html # 3D 場景、動態島容器與互動控制 ├── styles.css
+# 3D 透視、玻璃擬態與響應式樣式 ├── islands.js # 1～7
+號島嶼資料設定（網址、主題、色系、座標） └── README.md # 作業說明與 12
+階段進度紀錄
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>七座 3D 動態島導覽</title>
+    <style>
+      :root {
+        --bg: #0b1020;
+        --panel: rgba(18, 26, 48, 0.88);
+        --text: #f3f6ff;
+        --muted: #a7b4d6;
+        --accent: #5eead4;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family:
+          system-ui,
+          -apple-system,
+          "Segoe UI",
+          sans-serif;
+        background: radial-gradient(circle at 50% 20%, #1b2a52, var(--bg) 70%);
+        color: var(--text);
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+      }
+      header,
+      footer {
+        padding: 14px 24px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .stage {
+        perspective: 1200px;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+      }
+      .ring {
+        position: relative;
+        width: min(760px, 92vw);
+        height: min(520px, 70vh);
+        transform-style: preserve-3d;
+        transform: rotateX(14deg) rotateY(var(--rot-y, 0deg));
+        transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+        display: grid;
+        place-items: center;
+      }
+      .island {
+        position: absolute;
+        width: 220px;
+        padding: 14px 18px;
+        border-radius: 999px;
+        background: var(--panel);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+        color: var(--text);
+        cursor: pointer;
+        text-align: left;
+        transition:
+          transform 0.35s ease,
+          border-color 0.25s ease;
+      }
+      .island:hover,
+      .island.active {
+        border-color: var(--accent);
+        transform: translate3d(var(--x), var(--y), var(--z)) scale(1.08);
+      }
+      .island.main {
+        border-color: #fbbf24;
+        background: rgba(42, 34, 16, 0.92);
+      }
+      .island small {
+        color: var(--muted);
+        display: block;
+      }
+      .drawer {
+        width: min(680px, 92vw);
+        margin: 0 auto 20px;
+        padding: 16px 20px;
+        border-radius: 18px;
+        background: var(--panel);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
+      .drawer a {
+        padding: 10px 16px;
+        border-radius: 10px;
+        background: var(--accent);
+        color: #062024;
+        font-weight: 700;
+        text-decoration: none;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <strong>七座 3D 動態島作業原型</strong>
+      <span>按 1～7 切換島嶼｜拖曳旋轉視角</span>
+    </header>
+
+    <main class="stage" id="stage">
+      <div class="ring" id="ring"></div>
+    </main>
+
+    <section class="drawer" aria-live="polite">
+      <div>
+        <div id="activeTitle">1. 我的首頁（主島）</div>
+        <small id="activeUrl" style="color: var(--muted)"></small>
+      </div>
+      <a id="activeLink" href="#" target="_blank" rel="noopener noreferrer"
+        >開啟連結</a
+      >
+    </section>
+
+    <footer>
+      <small style="color: var(--muted)"
+        >GitHub Pages 發表前請確認所有外連皆使用 HTTPS。</small
+      >
+    </footer>
+
+    <script>
+      const ISLANDS = [
+        {
+          id: 1,
+          name: "我的首頁",
+          role: "主島・個人首頁",
+          url: "https://randyhat.github.io/https-randyhat.github.io-chen-nianzu-profile-/#home",
+          main: true,
+        },
+        {
+          id: 2,
+          name: "金管會",
+          role: "金融監理與政策",
+          url: "https://www.fsc.gov.tw/ch/index.jsp",
+        },
+        {
+          id: 3,
+          name: "台灣銀行",
+          role: "牌告匯率與公股銀行",
+          url: "https://rate.bot.com.tw/xrt?Lang=zh-TW",
+        },
+        {
+          id: 4,
+          name: "中國信託銀行",
+          role: "數位金融與消金服務",
+          url: "https://www.ctbcbank.com/twrbo/zh_tw/",
+        },
+        {
+          id: 5,
+          name: "台新銀行",
+          role: "個人金融與生活生態",
+          url: "https://www.taishinbank.com.tw/TSB/personal",
+        },
+        {
+          id: 6,
+          name: "兆豐銀行",
+          role: "外匯與企金特色",
+          url: "https://www.megabank.com.tw/personal",
+        },
+        {
+          id: 7,
+          name: "華泰銀行",
+          role: "區域金融與中小企業",
+          url: "https://www.hwataibank.com.tw/",
+        },
+      ];
+
+      const ring = document.getElementById("ring");
+      const activeTitle = document.getElementById("activeTitle");
+      const activeUrl = document.getElementById("activeUrl");
+      const activeLink = document.getElementById("activeLink");
+
+      let rotY = 0;
+      let isDragging = false;
+      let startX = 0;
+
+      function selectIsland(item) {
+        activeTitle.textContent = `${item.id}. ${item.name} — ${item.role}`;
+        activeUrl.textContent = item.url;
+        activeLink.href = item.url;
+        document.querySelectorAll(".island").forEach((el) => {
+          el.classList.toggle("active", Number(el.dataset.id) === item.id);
+        });
+      }
+
+      ISLANDS.forEach((item, idx) => {
+        const btn = document.createElement("button");
+        btn.className = `island ${item.main ? "main" : ""}`;
+        btn.dataset.id = item.id;
+        btn.innerHTML = `<strong>${item.id}. ${item.name}</strong><small>${item.role}</small>`;
+
+        let x = 0,
+          y = 0,
+          z = 120;
+        if (!item.main) {
+          const angle = ((idx - 1) / 6) * Math.PI * 2;
+          x = Math.cos(angle) * 260;
+          y = Math.sin(angle) * 145;
+          z = Math.sin(angle) * 110;
+        }
+        btn.style.setProperty("--x", `${x}px`);
+        btn.style.setProperty("--y", `${y}px`);
+        btn.style.setProperty("--z", `${z}px`);
+        btn.style.transform = `translate3d(${x}px, ${y}px, ${z}px)`;
+
+        btn.addEventListener("click", () => selectIsland(item));
+        ring.appendChild(btn);
+      });
+
+      document.getElementById("stage").addEventListener("pointerdown", (e) => {
+        isDragging = true;
+        startX = e.clientX;
+      });
+      window.addEventListener("pointermove", (e) => {
+        if (!isDragging) return;
+        rotY += (e.clientX - startX) * 0.25;
+        startX = e.clientX;
+        ring.style.setProperty("--rot-y", `${rotY}deg`);
+      });
+      window.addEventListener("pointerup", () => {
+        isDragging = false;
+      });
+
+      window.addEventListener("keydown", (e) => {
+        const num = Number(e.key);
+        const found = ISLANDS.find((i) => i.id === num);
+        if (found) selectIsland(found);
+      });
+
+      selectIsland(ISLANDS[0]);
+    </script>
+  </body>
+</html>
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>3D 六角形島嶼個人首頁編輯器 (v1)</title>
+    <style>
+      :root {
+        --bg: #071324;
+        --panel: rgba(10, 22, 40, 0.92);
+        --panel-border: rgba(148, 197, 255, 0.22);
+        --text: #eef6ff;
+        --muted: #9ab3cc;
+        --accent: #38bdf8;
+        --danger: #fb7185;
+        --ok: #34d399;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: var(--bg);
+        color: var(--text);
+        font-family:
+          system-ui,
+          -apple-system,
+          "Segoe UI",
+          "Noto Sans TC",
+          sans-serif;
+      }
+
+      #canvas-wrap {
+        position: fixed;
+        inset: 0;
+        cursor: grab;
+      }
+      #canvas-wrap.dragging {
+        cursor: grabbing;
+      }
+
+      #hud-top {
+        position: fixed;
+        top: 14px;
+        left: 14px;
+        z-index: 10;
+        padding: 10px 14px;
+        border-radius: 12px;
+        background: var(--panel);
+        border: 1px solid var(--panel-border);
+        backdrop-filter: blur(10px);
+        max-width: min(460px, calc(100vw - 380px));
+        pointer-events: none;
+      }
+      #hud-top h1 {
+        margin: 0 0 4px;
+        font-size: 15px;
+        font-weight: 700;
+      }
+      #hud-top p {
+        margin: 0;
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      #info-card {
+        position: fixed;
+        left: 14px;
+        bottom: 14px;
+        z-index: 10;
+        width: min(360px, calc(100vw - 380px));
+        padding: 14px 16px;
+        border-radius: 14px;
+        background: var(--panel);
+        border: 1px solid var(--panel-border);
+        backdrop-filter: blur(10px);
+      }
+      #info-card .title {
+        font-size: 16px;
+        font-weight: 700;
+        margin-bottom: 6px;
+      }
+      #info-card .desc {
+        font-size: 13px;
+        color: var(--muted);
+        line-height: 1.5;
+        margin-bottom: 10px;
+        white-space: pre-wrap;
+      }
+      #info-card a {
+        display: inline-block;
+        padding: 7px 12px;
+        border-radius: 8px;
+        background: var(--accent);
+        color: #041526;
+        font-size: 13px;
+        font-weight: 700;
+        text-decoration: none;
+      }
+
+      #editor-panel {
+        position: fixed;
+        top: 0;
+        right: 0;
+        width: 340px;
+        height: 100vh;
+        z-index: 20;
+        padding: 16px;
+        overflow-y: auto;
+        background: var(--panel);
+        border-left: 1px solid var(--panel-border);
+        backdrop-filter: blur(12px);
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .panel-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+      }
+      .panel-header h2 {
+        margin: 0;
+        font-size: 16px;
+      }
+
+      .row-actions {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      button {
+        border: 1px solid var(--panel-border);
+        background: rgba(255, 255, 255, 0.08);
+        color: var(--text);
+        padding: 8px 10px;
+        border-radius: 8px;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      button:hover {
+        border-color: var(--accent);
+      }
+      button.primary {
+        background: var(--accent);
+        color: #041526;
+        border-color: transparent;
+      }
+      button.danger {
+        background: rgba(251, 113, 133, 0.16);
+        border-color: rgba(251, 113, 133, 0.5);
+        color: #fecdd3;
+      }
+
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .field label {
+        font-size: 12px;
+        color: var(--muted);
+        display: flex;
+        justify-content: space-between;
+      }
+      .field input[type="text"],
+      .field input[type="url"],
+      .field textarea,
+      .field select {
+        width: 100%;
+        padding: 8px 10px;
+        border-radius: 8px;
+        border: 1px solid var(--panel-border);
+        background: rgba(4, 12, 24, 0.85);
+        color: var(--text);
+        font-size: 13px;
+      }
+      .field textarea {
+        min-height: 70px;
+        resize: vertical;
+      }
+      .field input[type="color"] {
+        width: 100%;
+        height: 36px;
+        border: none;
+        border-radius: 8px;
+        background: transparent;
+        cursor: pointer;
+      }
+
+      .grid-2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+
+      .island-list {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        max-height: 150px;
+        overflow-y: auto;
+        padding-right: 2px;
+      }
+      .island-chip {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 7px 10px;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid transparent;
+        font-size: 12px;
+        cursor: pointer;
+      }
+      .island-chip.active {
+        border-color: var(--accent);
+        background: rgba(56, 189, 248, 0.16);
+      }
+
+      .status-note {
+        font-size: 11px;
+        color: var(--ok);
+        min-height: 16px;
+      }
+
+      @media (max-width: 820px) {
+        #editor-panel {
+          width: 100vw;
+          height: 46vh;
+          top: auto;
+          bottom: 0;
+          border-left: none;
+          border-top: 1px solid var(--panel-border);
+        }
+        #hud-top,
+        #info-card {
+          max-width: calc(100vw - 28px);
+          width: calc(100vw - 28px);
+        }
+        #info-card {
+          bottom: calc(46vh + 12px);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="canvas-wrap"></div>
+
+    <div id="hud-top">
+      <h1>3D 六角形島嶼編輯器</h1>
+      <p>左鍵拖曳旋轉｜滾輪縮放｜點擊島嶼選取｜右側面板可增刪與編輯</p>
+    </div>
+
+    <div id="info-card">
+      <div class="title" id="card-title">載入中...</div>
+      <div class="desc" id="card-desc"></div>
+      <a id="card-link" href="#" target="_blank" rel="noopener noreferrer"
+        >前往連結</a
+      >
+    </div>
+
+    <aside id="editor-panel" aria-label="島嶼編輯面板">
+      <div class="panel-header">
+        <h2>島嶼編輯面板</h2>
+        <div class="row-actions">
+          <button class="primary" id="btn-add" type="button">+ 新增島嶼</button>
+          <button class="danger" id="btn-delete" type="button">刪除</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="island-select">目前編輯島嶼</label>
+        <select id="island-select"></select>
+        <div class="island-list" id="island-list"></div>
+      </div>
+
+      <div class="field">
+        <label for="inp-title">網頁標題</label>
+        <input id="inp-title" type="text" placeholder="例如：我的首頁" />
+      </div>
+
+      <div class="field">
+        <label for="inp-desc">簡介</label>
+        <textarea id="inp-desc" placeholder="輸入這座島嶼的說明文字"></textarea>
+      </div>
+
+      <div class="field">
+        <label for="inp-url">連結網址</label>
+        <input id="inp-url" type="url" placeholder="https://..." />
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="inp-x">位置 X <span id="val-x">0</span></label>
+          <input id="inp-x" type="range" min="-28" max="28" step="0.5" />
+        </div>
+        <div class="field">
+          <label for="inp-z">位置 Z <span id="val-z">0</span></label>
+          <input id="inp-z" type="range" min="-28" max="28" step="0.5" />
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="inp-scale">大小 <span id="val-scale">1.0</span></label>
+          <input id="inp-scale" type="range" min="0.5" max="2.6" step="0.1" />
+        </div>
+        <div class="field">
+          <label for="inp-color">島嶼顏色</label>
+          <input id="inp-color" type="color" />
+        </div>
+      </div>
+
+      <div class="row-actions">
+        <button id="btn-export" type="button">複製 JSON 設定</button>
+        <button id="btn-reset" type="button">重設預設島嶼</button>
+      </div>
+      <div class="status-note" id="status-note"></div>
+    </aside>
+
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js"
+        }
+      }
+    </script>
+    <script type="module">
+      import * as THREE from "three";
+
+      const DEFAULT_ISLANDS = [
+        {
+          id: "isl-1",
+          title: "1. 我的首頁（主島）",
+          description: "個人首頁入口，位於海洋中央作為主島。",
+          url: "https://randyhat.github.io/https-randyhat.github.io-chen-nianzu-profile-/#home",
+          x: 0,
+          z: 0,
+          scale: 1.5,
+          color: "#f59e0b",
+        },
+        {
+          id: "isl-2",
+          title: "2. 金管會",
+          description: "金融監督管理委員會官方入口。",
+          url: "https://www.fsc.gov.tw/ch/index.jsp",
+          x: 11,
+          z: 0,
+          scale: 1.0,
+          color: "#38bdf8",
+        },
+        {
+          id: "isl-3",
+          title: "3. 台灣銀行",
+          description: "牌告匯率與公股銀行服務。",
+          url: "https://rate.bot.com.tw/xrt?Lang=zh-TW",
+          x: 5.5,
+          z: 9.5,
+          scale: 1.0,
+          color: "#34d399",
+        },
+        {
+          id: "isl-4",
+          title: "4. 中國信託銀行",
+          description: "數位金融與個人理財服務。",
+          url: "https://www.ctbcbank.com/twrbo/zh_tw/",
+          x: -5.5,
+          z: 9.5,
+          scale: 1.0,
+          color: "#22d3ee",
+        },
+        {
+          id: "isl-5",
+          title: "5. 台新銀行",
+          description: "個人金融與生活生態服務。",
+          url: "https://www.taishinbank.com.tw/TSB/personal",
+          x: -11,
+          z: 0,
+          scale: 1.0,
+          color: "#f43f5e",
+        },
+        {
+          id: "isl-6",
+          title: "6. 兆豐銀行",
+          description: "外匯與企業金融特色服務。",
+          url: "https://www.megabank.com.tw/personal",
+          x: -5.5,
+          z: -9.5,
+          scale: 1.0,
+          color: "#a78bfa",
+        },
+        {
+          id: "isl-7",
+          title: "7. 華泰銀行",
+          description: "區域金融與中小企業支援。",
+          url: "https://www.hwataibank.com.tw/",
+          x: 5.5,
+          z: -9.5,
+          scale: 1.0,
+          color: "#fb923c",
+        },
+      ];
+
+      let islands = structuredClone(DEFAULT_ISLANDS);
+      let selectedId = islands[0].id;
+
+      // 防止編輯面板操作影響背後 3D 畫面旋轉/縮放
+      const editorPanel = document.getElementById("editor-panel");
+      [
+        "pointerdown",
+        "mousedown",
+        "pointermove",
+        "wheel",
+        "touchstart",
+      ].forEach((evt) => {
+        editorPanel.addEventListener(evt, (e) => e.stopPropagation(), {
+          passive: false,
+        });
+      });
+
+      // Three.js 場景設定
+      const wrap = document.getElementById("canvas-wrap");
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color("#071324");
+      scene.fog = new THREE.FogExp2("#071324", 0.014);
+
+      const camera = new THREE.PerspectiveCamera(
+        50,
+        window.innerWidth / window.innerHeight,
+        0.1,
+        300,
+      );
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      wrap.appendChild(renderer.domElement);
+
+      // 燈光
+      scene.add(new THREE.AmbientLight("#cfe8ff", 0.9));
+      const dirLight = new THREE.DirectionalLight("#fff7e6", 1.6);
+      dirLight.position.set(18, 28, 16);
+      dirLight.castShadow = true;
+      scene.add(dirLight);
+
+      // 海洋平面
+      const oceanGeo = new THREE.PlaneGeometry(180, 180, 72, 72);
+      oceanGeo.rotateX(-Math.PI / 2);
+      const oceanPos = oceanGeo.attributes.position;
+      const oceanBaseY = new Float32Array(oceanPos.count);
+      for (let i = 0; i < oceanPos.count; i++) {
+        oceanBaseY[i] = oceanPos.getY(i);
+      }
+      const oceanMat = new THREE.MeshStandardMaterial({
+        color: "#0b4f7a",
+        roughness: 0.35,
+        metalness: 0.45,
+        transparent: true,
+        opacity: 0.92,
+      });
+      const ocean = new THREE.Mesh(oceanGeo, oceanMat);
+      ocean.receiveShadow = true;
+      scene.add(ocean);
+
+      // 島嶼物件管理
+      const islandGroup = new THREE.Group();
+      scene.add(islandGroup);
+      const meshMap = new Map();
+
+      function createHexIslandMesh(data) {
+        const group = new THREE.Group();
+        group.userData.id = data.id;
+
+        // 六角形岩座
+        const rockGeo = new THREE.CylinderGeometry(2.5, 1.35, 2.4, 6);
+        const rockMat = new THREE.MeshStandardMaterial({
+          color: "#475569",
+          roughness: 0.85,
+        });
+        const rock = new THREE.Mesh(rockGeo, rockMat);
+        rock.position.y = -0.3;
+        rock.castShadow = true;
+        rock.receiveShadow = true;
+        rock.userData.id = data.id;
+        group.add(rock);
+
+        // 六角形表面（可自訂顏色）
+        const capGeo = new THREE.CylinderGeometry(2.58, 2.52, 0.55, 6);
+        const capMat = new THREE.MeshStandardMaterial({
+          color: data.color,
+          roughness: 0.55,
+        });
+        const cap = new THREE.Mesh(capGeo, capMat);
+        cap.position.y = 1.05;
+        cap.castShadow = true;
+        cap.receiveShadow = true;
+        cap.userData.id = data.id;
+        group.add(cap);
+
+        // 選取外框指示
+        const ringGeo = new THREE.RingGeometry(2.85, 3.12, 6);
+        ringGeo.rotateX(-Math.PI / 2);
+        const ringMat = new THREE.MeshBasicMaterial({
+          color: "#ffffff",
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0.85,
+        });
+        const ring = new THREE.Mesh(ringGeo, ringMat);
+        ring.position.y = 1.35;
+        ring.name = "selectionRing";
+        group.add(ring);
+
+        return group;
+      }
+
+      function syncMeshes() {
+        const currentIds = new Set(islands.map((d) => d.id));
+        for (const [id, mesh] of meshMap.entries()) {
+          if (!currentIds.has(id)) {
+            islandGroup.remove(mesh);
+            meshMap.delete(id);
+          }
+        }
+
+        islands.forEach((data, idx) => {
+          let mesh = meshMap.get(data.id);
+          if (!mesh) {
+            mesh = createHexIslandMesh(data);
+            islandGroup.add(mesh);
+            meshMap.set(data.id, mesh);
+          }
+          mesh.position.set(data.x, 0.4, data.z);
+          mesh.scale.setScalar(data.scale);
+          mesh.userData.phase = idx * 0.9;
+
+          const cap = mesh.children[1];
+          cap.material.color.set(data.color);
+
+          const ring = mesh.getObjectByName("selectionRing");
+          ring.visible = data.id === selectedId;
+        });
+      }
+
+      // UI 元素參照
+      const selectEl = document.getElementById("island-select");
+      const listEl = document.getElementById("island-list");
+      const inpTitle = document.getElementById("inp-title");
+      const inpDesc = document.getElementById("inp-desc");
+      const inpUrl = document.getElementById("inp-url");
+      const inpX = document.getElementById("inp-x");
+      const inpZ = document.getElementById("inp-z");
+      const inpScale = document.getElementById("inp-scale");
+      const inpColor = document.getElementById("inp-color");
+      const valX = document.getElementById("val-x");
+      const valZ = document.getElementById("val-z");
+      const valScale = document.getElementById("val-scale");
+      const cardTitle = document.getElementById("card-title");
+      const cardDesc = document.getElementById("card-desc");
+      const cardLink = document.getElementById("card-link");
+      const statusNote = document.getElementById("status-note");
+
+      function getSelected() {
+        return islands.find((d) => d.id === selectedId) || islands[0];
+      }
+
+      function renderUI() {
+        const current = getSelected();
+        if (!current) return;
+        selectedId = current.id;
+
+        selectEl.innerHTML = "";
+        listEl.innerHTML = "";
+        islands.forEach((d, idx) => {
+          const opt = document.createElement("option");
+          opt.value = d.id;
+          opt.textContent = `${idx + 1}. ${d.title}`;
+          opt.selected = d.id === selectedId;
+          selectEl.appendChild(opt);
+
+          const chip = document.createElement("div");
+          chip.className = `island-chip ${d.id === selectedId ? "active" : ""}`;
+          chip.innerHTML = `<span>${idx + 1}. ${escapeHtml(d.title)}</span><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${d.color}"></span>`;
+          chip.addEventListener("click", () => {
+            selectedId = d.id;
+            renderUI();
+            syncMeshes();
+          });
+          listEl.appendChild(chip);
+        });
+
+        inpTitle.value = current.title;
+        inpDesc.value = current.description;
+        inpUrl.value = current.url;
+        inpX.value = current.x;
+        inpZ.value = current.z;
+        inpScale.value = current.scale;
+        inpColor.value = current.color;
+
+        valX.textContent = Number(current.x).toFixed(1);
+        valZ.textContent = Number(current.z).toFixed(1);
+        valScale.textContent = Number(current.scale).toFixed(1);
+
+        cardTitle.textContent = current.title || "未命名島嶼";
+        cardDesc.textContent = current.description || "";
+        cardLink.href = sanitizeUrl(current.url);
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;");
+      }
+
+      function sanitizeUrl(url) {
+        try {
+          const u = new URL(url);
+          return u.protocol === "https:" || u.protocol === "http:"
+            ? u.href
+            : "#";
+        } catch {
+          return "#";
+        }
+      }
+
+      function setNote(msg) {
+        statusNote.textContent = msg;
+        clearTimeout(setNote._t);
+        setNote._t = setTimeout(() => {
+          statusNote.textContent = "";
+        }, 2200);
+      }
+
+      // 面板事件綁定
+      selectEl.addEventListener("change", () => {
+        selectedId = selectEl.value;
+        renderUI();
+        syncMeshes();
+      });
+
+      [inpTitle, inpDesc, inpUrl, inpX, inpZ, inpScale, inpColor].forEach(
+        (el) => {
+          el.addEventListener("input", () => {
+            const d = getSelected();
+            if (!d) return;
+            d.title = inpTitle.value;
+            d.description = inpDesc.value;
+            d.url = inpUrl.value;
+            d.x = Number(inpX.value);
+            d.z = Number(inpZ.value);
+            d.scale = Number(inpScale.value);
+            d.color = inpColor.value;
+            valX.textContent = d.x.toFixed(1);
+            valZ.textContent = d.z.toFixed(1);
+            valScale.textContent = d.scale.toFixed(1);
+            cardTitle.textContent = d.title || "未命名島嶼";
+            cardDesc.textContent = d.description || "";
+            cardLink.href = sanitizeUrl(d.url);
+            syncMeshes();
+          });
+        },
+      );
+
+      document.getElementById("btn-add").addEventListener("click", () => {
+        const n = islands.length + 1;
+        const angle = n * 1.15;
+        const newIsland = {
+          id: `isl-${Date.now()}`,
+          title: `${n}. 新島嶼`,
+          description: "自訂六角形島嶼簡介。",
+          url: "https://example.com",
+          x: Number((Math.cos(angle) * 14).toFixed(1)),
+          z: Number((Math.sin(angle) * 14).toFixed(1)),
+          scale: 1.0,
+          color: "#60a5fa",
+        };
+        islands.push(newIsland);
+        selectedId = newIsland.id;
+        renderUI();
+        syncMeshes();
+        setNote("已新增島嶼");
+      });
+
+      document.getElementById("btn-delete").addEventListener("click", () => {
+        if (islands.length <= 1) {
+          setNote("至少需保留 1 座主島");
+          return;
+        }
+        islands = islands.filter((d) => d.id !== selectedId);
+        selectedId = islands[0].id;
+        renderUI();
+        syncMeshes();
+        setNote("已刪除島嶼");
+      });
+
+      document.getElementById("btn-reset").addEventListener("click", () => {
+        islands = structuredClone(DEFAULT_ISLANDS);
+        selectedId = islands[0].id;
+        renderUI();
+        syncMeshes();
+        setNote("已重設為預設 7 座島嶼");
+      });
+
+      document
+        .getElementById("btn-export")
+        .addEventListener("click", async () => {
+          const json = JSON.stringify(islands, null, 2);
+          try {
+            await navigator.clipboard.writeText(json);
+            setNote("已複製 JSON 設定到剪貼簿");
+          } catch {
+            setNote("無法自動複製，請從主控台查看");
+            console.log(json);
+          }
+        });
+
+      // 滑鼠拖曳旋轉、滾輪縮放與點擊選取
+      const raycaster = new THREE.Raycaster();
+      const pointer = new THREE.Vector2();
+      let orbitYaw = 0.55;
+      let orbitPitch = 0.65;
+      let orbitDist = 34;
+      let isDragging = false;
+      let movedDuringDrag = false;
+      let prevX = 0;
+      let prevY = 0;
+
+      function updateCamera() {
+        const clampedPitch = Math.max(0.18, Math.min(1.32, orbitPitch));
+        camera.position.set(
+          orbitDist * Math.sin(orbitYaw) * Math.cos(clampedPitch),
+          orbitDist * Math.sin(clampedPitch),
+          orbitDist * Math.cos(orbitYaw) * Math.cos(clampedPitch),
+        );
+        camera.lookAt(0, 0.5, 0);
+      }
+      updateCamera();
+
+      wrap.addEventListener("pointerdown", (e) => {
+        if (e.button !== 0) return;
+        isDragging = true;
+        movedDuringDrag = false;
+        prevX = e.clientX;
+        prevY = e.clientY;
+        wrap.classList.add("dragging");
+      });
+
+      window.addEventListener("pointermove", (e) => {
+        if (!isDragging) return;
+        const dx = e.clientX - prevX;
+        const dy = e.clientY - prevY;
+        if (Math.abs(dx) + Math.abs(dy) > 3) movedDuringDrag = true;
+        prevX = e.clientX;
+        prevY = e.clientY;
+        orbitYaw -= dx * 0.008;
+        orbitPitch += dy * 0.008;
+        updateCamera();
+      });
+
+      window.addEventListener("pointerup", (e) => {
+        if (!isDragging) return;
+        isDragging = false;
+        wrap.classList.remove("dragging");
+        if (!movedDuringDrag) {
+          const rect = renderer.domElement.getBoundingClientRect();
+          pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+          pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+          raycaster.setFromCamera(pointer, camera);
+          const hits = raycaster.intersectObjects(islandGroup.children, true);
+          if (hits.length > 0) {
+            const hitId = hits[0].object.userData.id;
+            if (hitId) {
+              selectedId = hitId;
+              renderUI();
+              syncMeshes();
+            }
+          }
+        }
+      });
+
+      wrap.addEventListener(
+        "wheel",
+        (e) => {
+          e.preventDefault();
+          orbitDist = Math.max(12, Math.min(80, orbitDist + e.deltaY * 0.025));
+          updateCamera();
+        },
+        { passive: false },
+      );
+
+      window.addEventListener("resize", () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      // 動畫迴圈
+      const clock = new THREE.Clock();
+      function animate() {
+        requestAnimationFrame(animate);
+        const t = clock.getElapsedTime();
+
+        for (let i = 0; i < oceanPos.count; i++) {
+          const x = oceanPos.getX(i);
+          const z = oceanPos.getZ(i);
+          oceanPos.setY(
+            i,
+            oceanBaseY[i] +
+              Math.sin(x * 0.25 + t * 1.4) * 0.18 +
+              Math.cos(z * 0.22 + t * 1.1) * 0.14,
+          );
+        }
+        oceanPos.needsUpdate = true;
+
+        for (const [id, mesh] of meshMap.entries()) {
+          const d = islands.find((item) => item.id === id);
+          if (!d) continue;
+          const phase = mesh.userData.phase || 0;
+          mesh.position.y = 0.4 + Math.sin(t * 1.2 + phase) * 0.16;
+        }
+
+        renderer.render(scene, camera);
+      }
+
+      renderUI();
+      syncMeshes();
+      animate();
+    </script>
+  </body>
+</html>
+[
+  {
+    "type": "command",
+    "details": {
+      "key": "github.publish"
+    }
+  }
+]
