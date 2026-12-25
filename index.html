@@ -69,18 +69,18 @@
     const SAVE_KEY = 'randyhat-seven-islands-v12';
     const GRASS_Y = 1.72, ISLAND_R = 5.25;
     const DEFAULT_ISLANDS = [
-      {id:'home',title:'我的首頁｜主島',description:'個人首頁入口。從這座海上主島出發，探索我的世界與作品。',url:'https://randyhat.github.io/https-randyhat.github.io-chen-nianzu-profile-/#home',x:0,z:0,scale:1.18,color:'#e9a83e',building:{type:'house',scale:1.08,rotation:.2,x:0,z:0,color:'#b96742'},props:[]},
-      {id:'fsc',title:'金管會',description:'金融監督管理委員會官方資訊與金融監理服務。',url:'https://www.fsc.gov.tw/ch/index.jsp',x:20,z:0,scale:.92,color:'#42b9cc',building:{type:'civic',scale:1.04,rotation:0,x:0,z:0,color:'#d7e2df'},props:[]},
-      {id:'bot',title:'台灣銀行',description:'台灣銀行牌告匯率與個人金融服務。',url:'https://rate.bot.com.tw/xrt?Lang=zh-TW',x:10,z:17.3,scale:.92,color:'#6fc28c',building:{type:'tower',scale:1.12,rotation:.2,x:0,z:0,color:'#e7dfb6'},props:[]},
-      {id:'ctbc',title:'中國信託銀行',description:'中國信託個人金融與數位服務入口。',url:'https://www.ctbcbank.com/twrbo/zh_tw/',x:-10,z:17.3,scale:.92,color:'#47c7c4',building:{type:'tower',scale:1.12,rotation:.6,x:0,z:0,color:'#d6eef0'},props:[]},
-      {id:'taishin',title:'台新銀行',description:'台新銀行個人金融服務與生活金融資訊。',url:'https://www.taishinbank.com.tw/TSB/personal',x:-20,z:0,scale:.92,color:'#ef7186',building:{type:'dome',scale:1.15,rotation:.8,x:0,z:0,color:'#e6e8eb'},props:[]},
-      {id:'mega',title:'兆豐銀行',description:'兆豐銀行個人金融、外匯與各項服務。',url:'https://www.megabank.com.tw/personal',x:-10,z:-17.3,scale:.92,color:'#a28de2',building:{type:'lighthouse',scale:1.2,rotation:0,x:0,z:0,color:'#f3d48a'},props:[]},
-      {id:'hwata',title:'華泰銀行',description:'華泰銀行個人金融與在地銀行服務。',url:'https://www.hwataibank.com.tw/',x:10,z:-17.3,scale:.92,color:'#e79a59',building:{type:'pagoda',scale:1.12,rotation:.3,x:0,z:0,color:'#d46d46'},props:[]}
+      {id:'home',title:'我的首頁｜主島',description:'個人首頁入口。從這座海上主島出發，探索我的世界與作品。',url:'https://randyhat.github.io/https-randyhat.github.io-chen-nianzu-profile-/#home',x:-4,z:0,scale:1.18,color:'#e9a83e',building:{type:'house',scale:1.08,rotation:.2,x:0,z:0,color:'#b96742'},props:[]},
+      {id:'fsc',title:'金管會',description:'金融監督管理委員會官方資訊與金融監理服務。',url:'https://www.fsc.gov.tw/ch/index.jsp',x:16,z:0,scale:.92,color:'#42b9cc',building:{type:'civic',scale:1.04,rotation:0,x:0,z:0,color:'#d7e2df'},props:[]},
+      {id:'bot',title:'台灣銀行',description:'台灣銀行牌告匯率與個人金融服務。',url:'https://rate.bot.com.tw/xrt?Lang=zh-TW',x:6,z:17.3,scale:.92,color:'#6fc28c',building:{type:'tower',scale:1.12,rotation:.2,x:0,z:0,color:'#e7dfb6'},props:[]},
+      {id:'ctbc',title:'中國信託銀行',description:'中國信託個人金融與數位服務入口。',url:'https://www.ctbcbank.com/twrbo/zh_tw/',x:-14,z:17.3,scale:.92,color:'#47c7c4',building:{type:'tower',scale:1.12,rotation:.6,x:0,z:0,color:'#d6eef0'},props:[]},
+      {id:'taishin',title:'台新銀行',description:'台新銀行個人金融服務與生活金融資訊。',url:'https://www.taishinbank.com.tw/TSB/personal',x:-24,z:0,scale:.92,color:'#ef7186',building:{type:'dome',scale:1.15,rotation:.8,x:0,z:0,color:'#e6e8eb'},props:[]},
+      {id:'mega',title:'兆豐銀行',description:'兆豐銀行個人金融、外匯與各項服務。',url:'https://www.megabank.com.tw/personal',x:-14,z:-17.3,scale:.92,color:'#a28de2',building:{type:'lighthouse',scale:1.2,rotation:0,x:0,z:0,color:'#f3d48a'},props:[]},
+      {id:'hwata',title:'華泰銀行',description:'華泰銀行個人金融與在地銀行服務。',url:'https://www.hwataibank.com.tw/',x:6,z:-17.3,scale:.92,color:'#e79a59',building:{type:'pagoda',scale:1.12,rotation:.3,x:0,z:0,color:'#d46d46'},props:[]}
     ];
     const DEFAULT_LINKS = DEFAULT_ISLANDS.slice(1).map(i=>({id:`bridge-home-${i.id}`,from:'home',to:i.id,type:'bridge'}));
-    const DEFAULT_STATE = {schemaVersion:2,islands:DEFAULT_ISLANDS,seaProps:[{id:'buoy-a',type:'buoy',x:5,z:7,scale:1,rot:0},{id:'reef-a',type:'reef',x:-3,z:-7,scale:1,rot:.3}],links:DEFAULT_LINKS,env:{time:'noon',weather:'clear',style:'lowpoly',waveSpeed:1,waveHeight:.35,snap:false}};
+    const DEFAULT_STATE = {schemaVersion:3,islands:DEFAULT_ISLANDS,seaProps:[{id:'buoy-a',type:'buoy',x:5,z:7,scale:1,rot:0},{id:'reef-a',type:'reef',x:-3,z:-7,scale:1,rot:.3}],links:DEFAULT_LINKS,env:{time:'noon',weather:'clear',style:'lowpoly',waveSpeed:1,waveHeight:.35,snap:false}};
     const clone = v => JSON.parse(JSON.stringify(v));
-    function loadSaved(){try{const raw=localStorage.getItem(SAVE_KEY);if(raw){const p=JSON.parse(raw);if(Array.isArray(p.islands)&&p.islands.length){if(p.schemaVersion!==2){p.links=Array.isArray(p.links)?p.links:[];for(const link of DEFAULT_LINKS){if(!p.links.some(x=>x.from===link.from&&x.to===link.to&&x.type==='bridge'))p.links.push(clone(link));}p.schemaVersion=2;}return p;}}}catch(e){console.info('使用預設群島資料',e);}return clone(DEFAULT_STATE);}
+    function loadSaved(){try{const raw=localStorage.getItem(SAVE_KEY);if(raw){const p=JSON.parse(raw);if(Array.isArray(p.islands)&&p.islands.length){if((p.schemaVersion||0)<2){p.links=Array.isArray(p.links)?p.links:[];for(const link of DEFAULT_LINKS){if(!p.links.some(x=>x.from===link.from&&x.to===link.to&&x.type==='bridge'))p.links.push(clone(link));}}if((p.schemaVersion||0)<3){p.islands.forEach(i=>i.x=(Number(i.x)||0)-4);}p.schemaVersion=3;return p;}}}catch(e){console.info('使用預設群島資料',e);}return clone(DEFAULT_STATE);}
     const standalone = Boolean(EMBEDDED_STATE);
     let state = clone(EMBEDDED_STATE || loadSaved());
     state.env = {...clone(DEFAULT_STATE.env),...(state.env||{})};
