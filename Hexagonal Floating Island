@@ -1,0 +1,193 @@
+dynamic-islands-7/
+├── index.html          # 3D 場景、動態島容器與互動控制
+├── styles.css          # 3D 透視、玻璃擬態與響應式樣式
+├── islands.js          # 1～7 號島嶼資料設定（網址、主題、色系、座標）
+└── README.md           # 作業說明與 12 階段進度紀錄
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>七座 3D 動態島導覽</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: rgba(18, 26, 48, 0.88);
+      --text: #f3f6ff;
+      --muted: #a7b4d6;
+      --accent: #5eead4;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at 50% 20%, #1b2a52, var(--bg) 70%);
+      color: var(--text);
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+    }
+    header, footer {
+      padding: 14px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .stage {
+      perspective: 1200px;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+    .ring {
+      position: relative;
+      width: min(760px, 92vw);
+      height: min(520px, 70vh);
+      transform-style: preserve-3d;
+      transform: rotateX(14deg) rotateY(var(--rot-y, 0deg));
+      transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+      display: grid;
+      place-items: center;
+    }
+    .island {
+      position: absolute;
+      width: 220px;
+      padding: 14px 18px;
+      border-radius: 999px;
+      background: var(--panel);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+      color: var(--text);
+      cursor: pointer;
+      text-align: left;
+      transition: transform 0.35s ease, border-color 0.25s ease;
+    }
+    .island:hover, .island.active {
+      border-color: var(--accent);
+      transform: translate3d(var(--x), var(--y), var(--z)) scale(1.08);
+    }
+    .island.main {
+      border-color: #fbbf24;
+      background: rgba(42, 34, 16, 0.92);
+    }
+    .island small { color: var(--muted); display: block; }
+    .drawer {
+      width: min(680px, 92vw);
+      margin: 0 auto 20px;
+      padding: 16px 20px;
+      border-radius: 18px;
+      background: var(--panel);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .drawer a {
+      padding: 10px 16px;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #062024;
+      font-weight: 700;
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <strong>七座 3D 動態島作業原型</strong>
+    <span>按 1～7 切換島嶼｜拖曳旋轉視角</span>
+  </header>
+
+  <main class="stage" id="stage">
+    <div class="ring" id="ring"></div>
+  </main>
+
+  <section class="drawer" aria-live="polite">
+    <div>
+      <div id="activeTitle">1. 我的首頁（主島）</div>
+      <small id="activeUrl" style="color: var(--muted);"></small>
+    </div>
+    <a id="activeLink" href="#" target="_blank" rel="noopener noreferrer">開啟連結</a>
+  </section>
+
+  <footer>
+    <small style="color: var(--muted);">GitHub Pages 發表前請確認所有外連皆使用 HTTPS。</small>
+  </footer>
+
+  <script>
+    const ISLANDS = [
+      { id: 1, name: "我的首頁", role: "主島・個人首頁", url: "https://randyhat.github.io/https-randyhat.github.io-chen-nianzu-profile-/#home", main: true },
+      { id: 2, name: "金管會", role: "金融監理與政策", url: "https://www.fsc.gov.tw/ch/index.jsp" },
+      { id: 3, name: "台灣銀行", role: "牌告匯率與公股銀行", url: "https://rate.bot.com.tw/xrt?Lang=zh-TW" },
+      { id: 4, name: "中國信託銀行", role: "數位金融與消金服務", url: "https://www.ctbcbank.com/twrbo/zh_tw/" },
+      { id: 5, name: "台新銀行", role: "個人金融與生活生態", url: "https://www.taishinbank.com.tw/TSB/personal" },
+      { id: 6, name: "兆豐銀行", role: "外匯與企金特色", url: "https://www.megabank.com.tw/personal" },
+      { id: 7, name: "華泰銀行", role: "區域金融與中小企業", url: "https://www.hwataibank.com.tw/" }
+    ];
+
+    const ring = document.getElementById("ring");
+    const activeTitle = document.getElementById("activeTitle");
+    const activeUrl = document.getElementById("activeUrl");
+    const activeLink = document.getElementById("activeLink");
+
+    let rotY = 0;
+    let isDragging = false;
+    let startX = 0;
+
+    function selectIsland(item) {
+      activeTitle.textContent = `${item.id}. ${item.name} — ${item.role}`;
+      activeUrl.textContent = item.url;
+      activeLink.href = item.url;
+      document.querySelectorAll(".island").forEach(el => {
+        el.classList.toggle("active", Number(el.dataset.id) === item.id);
+      });
+    }
+
+    ISLANDS.forEach((item, idx) => {
+      const btn = document.createElement("button");
+      btn.className = `island ${item.main ? "main" : ""}`;
+      btn.dataset.id = item.id;
+      btn.innerHTML = `<strong>${item.id}. ${item.name}</strong><small>${item.role}</small>`;
+
+      let x = 0, y = 0, z = 120;
+      if (!item.main) {
+        const angle = ((idx - 1) / 6) * Math.PI * 2;
+        x = Math.cos(angle) * 260;
+        y = Math.sin(angle) * 145;
+        z = Math.sin(angle) * 110;
+      }
+      btn.style.setProperty("--x", `${x}px`);
+      btn.style.setProperty("--y", `${y}px`);
+      btn.style.setProperty("--z", `${z}px`);
+      btn.style.transform = `translate3d(${x}px, ${y}px, ${z}px)`;
+
+      btn.addEventListener("click", () => selectIsland(item));
+      ring.appendChild(btn);
+    });
+
+    document.getElementById("stage").addEventListener("pointerdown", e => {
+      isDragging = true;
+      startX = e.clientX;
+    });
+    window.addEventListener("pointermove", e => {
+      if (!isDragging) return;
+      rotY += (e.clientX - startX) * 0.25;
+      startX = e.clientX;
+      ring.style.setProperty("--rot-y", `${rotY}deg`);
+    });
+    window.addEventListener("pointerup", () => { isDragging = false; });
+
+    window.addEventListener("keydown", e => {
+      const num = Number(e.key);
+      const found = ISLANDS.find(i => i.id === num);
+      if (found) selectIsland(found);
+    });
+
+    selectIsland(ISLANDS[0]);
+  </script>
+</body>
+</html>
