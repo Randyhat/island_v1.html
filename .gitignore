@@ -1,0 +1,19 @@
+# Environment files and local secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.cer
+*.crt
+
+# Personal documents and identity records
+certificate.*
+*身分證*
+*身份證*
+*個資*
+*證書*
+private/
+personal/
